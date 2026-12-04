@@ -14,3 +14,6 @@ target
 rustc-ice-*.txt
 
 .DS_Store
+
+# Don't share the inputs
+input
