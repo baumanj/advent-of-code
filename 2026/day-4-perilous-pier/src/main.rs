@@ -1,7 +1,9 @@
+// https://adventofcode.com/2026/day/4
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let program = std::fs::read_to_string("input")?;
 
-    println!("{}", part_1(&mut program.trim().lines()));
+    println!("{}", part_2(&mut program.trim().lines()));
 
     Ok(())
 }
@@ -9,8 +11,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 /**
  * What is the total number of required instructions?
  */
+#[allow(dead_code)]
 fn part_1<'a>(barcodes: impl Iterator<Item = &'a str>) -> usize {
     barcodes.map(|bc| printer_input(bc).len()).sum()
+}
+
+/**
+ * What is the fewest number of instructions required to reprint the single giant barcode?
+ */
+fn part_2<'a>(barcodes: impl Iterator<Item = &'a str>) -> usize {
+    let giant_barcode: String = barcodes.collect();
+    printer_input(&giant_barcode).len()
 }
 
 #[derive(Debug)]
@@ -72,13 +83,17 @@ mod tests {
 
     use crate::printer_input;
 
-    const EXAMPLES: [(&str, usize); 6] = [
+    const EXAMPLES: [(&str, usize); 7] = [
         ("rgbrgbrgbr", 3),
         ("?rv", 2),
         ("o??v???y", 5),
         ("??bg?v??", 4),
         ("??b?????", 1),
         ("???", 1),
+        (
+            "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r",
+            16,
+        ),
     ];
 
     #[test]
@@ -92,7 +107,7 @@ mod tests {
     fn sum() {
         assert_eq!(
             EXAMPLES
-                .map(|(barcode, _)| crate::printer_input(barcode).len())
+                .map(|(barcode, _)| printer_input(barcode).len())
                 .into_iter()
                 .sum::<usize>(),
             16
