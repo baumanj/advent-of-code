@@ -27,7 +27,6 @@ fn fully_connect(input: &'_ str) -> Result<Manual<'_>> {
         connections_by_id.insert(id, connections);
     }
 
-    // println!("connections_by_id: {connections_by_id:?}");
     let mut full_connections_by_id = connections_by_id.clone();
 
     for (id, connections) in connections_by_id {
@@ -36,20 +35,13 @@ fn fully_connect(input: &'_ str) -> Result<Manual<'_>> {
         }
     }
 
-    // let mut ids = full_connections_by_id.keys().collect::<Vec<_>>();
-    // ids.sort();
-    // println!("let full_connections_by_id = HashMap::from([");
-    // for id in ids {
-    //     println!("\t({id}, [{:?}]),", full_connections_by_id[id]);
-    // }
-    // println!("]);");
-
     Ok(full_connections_by_id)
 }
 
 /**
  * What is the ID of the light which is exactly in the middle of the grid?
  */
+#[allow(dead_code)]
 fn part_1(manual: &'_ str) -> Result<Id<'_>> {
     let mut full_connections_by_id = fully_connect(manual)?;
 
@@ -66,7 +58,6 @@ fn part_1(manual: &'_ str) -> Result<Id<'_>> {
             .map(|(&id, _)| id)
             .collect::<Vec<_>>();
         full_connections_by_id.retain(|id, _| fully_present_ids.contains(id));
-        // println!("full_connections_by_id: {full_connections_by_id:?}")
     }
 
     full_connections_by_id
@@ -100,17 +91,8 @@ fn part_2(
         .collect::<Vec<_>>()
         .as_slice()
         .try_into()?;
-    let mut coordinates_by_id = HashMap::from([
-        (origin, (0, 0)),
-        (origin_connections[0], (0, 1)),
-        // (origin_connections[1], (1, 0)), // this needs to be absent
-    ]);
-    let mut side = vec![origin, origin_connections[0]]; // (0, 0) .. (0, N)
-                                                        // let mut origin_sides = [
-                                                        //     vec![origin, origin_connections[0]],
-                                                        //     vec![origin, origin_connections[1]],
-                                                        // ];
-                                                        // println!("origin_sides: {:?}", &origin_sides);
+    let mut coordinates_by_id = HashMap::from([(origin, (0, 0)), (origin_connections[0], (0, 1))]);
+    let mut side = vec![origin, origin_connections[0]];
 
     // fill in major offset = 0
     for minor_offset in 2.. {
@@ -130,39 +112,27 @@ fn part_2(
         }
     }
 
-    println!("side: {side:?}");
-    println!("coordinates_by_id: {coordinates_by_id:?}");
     let mut grid = vec![side.clone()];
 
     for major_offset in 1.. {
         let major_offset_predecessor = side[0]; // (major_offset - 1, 0)
-        dbg!(major_offset_predecessor);
-        dbg!(&connections_by_id[major_offset_predecessor]);
         if let Some(first) = connections_by_id[major_offset_predecessor]
             .iter()
             .find(|&id| !coordinates_by_id.contains_key(id))
         {
-            side[0] = dbg!(first);
+            side[0] = first;
             coordinates_by_id.insert(first, (major_offset, 0));
             for minor_offset in 1.. {
                 let minor_offset_predecessor = side[minor_offset - 1];
-                dbg!(minor_offset_predecessor);
                 if let Some(major_offset_predecessor) = side.get(minor_offset) {
-                    dbg!(
-                        major_offset_predecessor,
-                        &connections_by_id[minor_offset_predecessor],
-                        &connections_by_id[major_offset_predecessor]
-                    );
                     let mut common_connections = connections_by_id[minor_offset_predecessor]
                         .intersection(&connections_by_id[major_offset_predecessor]);
-                    dbg!(&common_connections);
                     let next = common_connections
                         .find(|&id| !coordinates_by_id.contains_key(id))
                         .unwrap();
-                    side[minor_offset] = dbg!(next);
+                    side[minor_offset] = next;
                     coordinates_by_id.insert(next, (major_offset, minor_offset));
                 } else {
-                    println!("side: {side:?}");
                     grid.push(side.clone());
                     break;
                 }
@@ -172,15 +142,8 @@ fn part_2(
         }
     }
 
-    println!("grid: {grid:?}");
-    println!("coordinates_by_id: {coordinates_by_id:?}");
-    println!("input_coordinates: {input_coordinates:?}");
-    dbg!(query_id);
-
     let desired = delta(input_coordinates["1"], input_coordinates["2"]);
     let mut current = delta(coordinates_by_id["1"], coordinates_by_id["2"]);
-
-    // if magnitude different, transpose
 
     let desired_magnitudes = (desired.0 .1, desired.1 .1);
     let current_magnitudes = (current.0 .1, current.1 .1);
@@ -317,121 +280,3 @@ O-P"];
         );
     }
 }
-
-// coordinates_by_id: {"1": ( 2,  1),
-//                           -2  +1
-//                           2G  1L
-//                     "2": ( 0,  2),
-//                     "3": ( 2,  0)}
-
-// transpose
-
-// coordinates_by_id: {"1": ( 1,  2),
-//                           +1  -2
-//                     "2": ( 2,  0),
-//                     "3": ( 0,  2)}
-
-// flip minor, max_i - i
-
-// coordinates_by_id: {"1": ( 1,  0),
-//                           +1  +2
-//                     "2": ( 2,  2),
-//                     "3": ( 0,  0)}
-
-// flip major, max_i - i
-
-// coordinates_by_id: {"1": ( 1,  0),
-//                           -1  +2
-//                     "2": ( 0,  2),
-//                     "3": ( 2,  0)}
-
-// now deltas are correct; fix offset
-
-//                          +10 +20
-
-// coordinates_by_id: {"1": (11, 20),
-//                           -1  +2
-//                     "2": (10, 22),
-//                     "3": (12, 20)}
-
-// coordinates:       {"1": (11, 20),
-//                           -1  +2
-//                           1G  2L
-//                     "2": (10, 22),
-//                     "3": (12, 20)}
-
-// // major axis increases 2 (+1) 1 (+1) 3
-// // minor axis increases 1 (+2) 2 == 3
-
-// // which is major/minor
-// 1->2 +1, -2
-// 2->3 -2, +2
-// 3->1 +1,  0
-
-// 1->2 -1, +2
-// 2->3 +2,  0
-// 3->1 -1, -2
-
-// grid: [["7", "5", "2"],
-//        ["8", "6", "9"],
-//        ["3", "1", "4"]]
-
-// // (transpose) row major -> column major
-
-// grid: [["7", "8", "3"],
-//        ["5", "6", "1"],
-//        ["2", "9", "4"]]
-
-// // invert major axis
-
-// grid: [["2", "9", "4"],
-//        ["5", "6", "1"],
-//        ["7", "8", "3"]]
-
-//               22 21 20
-//      ------------------------
-//   12|         7--8--3 (12,20)
-//     |         |  |  |
-//   11|         5--6--1 (11,20)
-//     |         |  |  |
-//   10| (10,22) 2--9--4
-
-//               22 21 20
-//      ------------------------
-//   10| (10,22) 2--9--4
-//     |         |  |  |
-//   11|         5--6--1 (11,20)
-//     |         |  |  |
-//   12|         7--8--3 (12,20)
-
-//               20 21 22
-//      ------------------------
-//   10|         4--9--2 (10,22)
-//     |         |  |  |
-//   11| (11,20) 1--6--5
-//     |         |  |  |
-//   12| (12,20) 3--8--7
-
-// 7-5,8
-// 5-7,2
-// 2-9,5
-// 3-1,8
-// 4-1,9
-// 8-7,6,9
-// 9-2,4,6
-// 1-3,4,6
-// 6-8,5,9,1
-
-//                                  A-B-C-D-E
-//                                  | | | | |
-//                                  F-7-5-2-G
-//                                  | | | | |
-//                                  H-8-6-9-I
-//                                  | | | | |
-//                                  J-3-1-4-K
-//                                  | | | | |
-//                                  L-M-N-O-P
-
-// A, E, L, P: 2
-// B,C,D,E,F,G,H,I,J,K,M,N,O: 3
-// 7,5,2,8,6,9,3,1,4: 4
