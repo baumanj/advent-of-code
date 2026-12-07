@@ -1,0 +1,6 @@
+[package]
+name = "day-7-lava-flows"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
